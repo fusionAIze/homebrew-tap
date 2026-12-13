@@ -1,8 +1,8 @@
 class Faigate < Formula
   desc "Local OpenAI-compatible AI gateway for OpenClaw and other AI-native clients"
   homepage "https://github.com/fusionAIze/faigate"
-  url "https://github.com/fusionAIze/faigate/archive/refs/tags/v2.10.4.tar.gz"
-  sha256 "69286e4d8e41ff27888618a6db9fd25a7bd6f4a5f2b1fb1d700f1ef1a8ab9ed9"
+  url "https://github.com/fusionAIze/faigate/archive/refs/tags/v2.10.5.tar.gz"
+  sha256 "63949966ff6871b64355416591a238b265aa60a5db4ab06bd4984cc44ca2909b"
   license "Apache-2.0"
   head "https://github.com/fusionAIze/faigate.git", branch: "main"
 
