@@ -1,0 +1,58 @@
+name: Install test
+
+# Builds the formula for real and exercises the installed commands. audit and
+# style (ci.yml) read the file; they cannot see a failing install, such as a
+# prebuilt wheel that breaks Homebrew's linkage step.
+#
+# Triggers:
+#   - formula changes (push / pull request)
+#   - after "Update Formula": its push uses GITHUB_TOKEN and starts no workflow
+#   - weekly: a new upstream wheel can break an unchanged formula
+on:
+  push:
+    branches: [ main ]
+    paths: [ "Formula/**", ".github/workflows/install-test.yml" ]
+  pull_request:
+    branches: [ main ]
+    paths: [ "Formula/**", ".github/workflows/install-test.yml" ]
+  workflow_run:
+    workflows: [ "Update Formula" ]
+    types: [ completed ]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: macos-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@master
+      - name: Install the formula
+        run: |
+          set -euo pipefail
+          brew install --build-from-source --verbose fusionaize/tap/faigate 2>&1 | tee install.log
+          if grep -q 'Failed to fix install linkage\|Failed changing dylib ID' install.log; then
+            echo "::error::Homebrew linkage step reported a failure"
+            exit 1
+          fi
+      - name: Run the formula test
+        run: brew test fusionaize/tap/faigate
+      - name: Exercise the installed commands
+        run: |
+          set -euo pipefail
+          faigate --version
+          faigate-models --help
+      - name: Import the runtime and the entry module
+        run: |
+          set -euo pipefail
+          "$(brew --prefix faigate)/libexec/bin/python" -c "import faigate, faigate.main; print(faigate.__version__)"
