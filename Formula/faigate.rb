@@ -22,6 +22,12 @@ class Faigate < Formula
     system libexec/"bin/pip", "install", "--upgrade", "pip", "setuptools", "wheel"
     system libexec/"bin/pip", "install", "--prefer-binary", buildpath
 
+    # uvicorn[standard] pulls watchfiles, whose prebuilt macOS wheel has no
+    # Mach-O header room for Homebrew to rewrite the dylib ID; the linkage fix
+    # step then fails ("Failed to fix install linkage"). faigate never imports
+    # watchfiles (it only serves --reload), so it is removed before the audit.
+    system libexec/"bin/pip", "uninstall", "-y", "watchfiles"
+
     pkgshare.install buildpath.children
 
     (bin/"faigate").write <<~SH
@@ -41,6 +47,12 @@ class Faigate < Formula
       export FAIGATE_DB_PATH="${FAIGATE_DB_PATH:-#{var}/lib/faigate/faigate.db}"
       cd "#{etc}/faigate"
       exec "#{libexec}/bin/faigate-stats" "$@"
+    SH
+
+    (bin/"faigate-models").write <<~SH
+      #!/bin/bash
+      set -euo pipefail
+      exec "#{libexec}/bin/faigate-models" "$@"
     SH
 
     %w[
